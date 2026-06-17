@@ -1,0 +1,65 @@
+# Rust (just runner) — standalone Justfile.
+# Every recipe is inlined; this file never calls .bin/*. The two interfaces are
+# independent on purpose (see ../README.md "standalone contract").
+# Run `just --list`. Install just: cargo install just
+set shell := ["bash", "-cu"]
+
+cargo := env_var_or_default("CARGO", "cargo")
+
+# List recipes
+default:
+    @just --list
+
+# Verify the toolchain
+doctor:
+    @command -v {{cargo}} >/dev/null || { echo "cargo not found: https://rustup.rs"; exit 1; }
+    {{cargo}} --version
+    rustc --version
+
+# Fetch deps (+ ensure rustfmt/clippy); idempotent
+setup:
+    @{{cargo}} fmt --version    >/dev/null 2>&1 || rustup component add rustfmt
+    @{{cargo}} clippy --version >/dev/null 2>&1 || rustup component add clippy
+    {{cargo}} fetch
+
+# Fetch deps honoring Cargo.lock (reproducible)
+install:
+    {{cargo}} fetch --locked
+
+# rustfmt check + clippy (read-only)
+lint:
+    {{cargo}} fmt --all -- --check
+    {{cargo}} clippy --all-targets -- -D warnings
+
+# cargo fmt (mutating)
+format:
+    {{cargo}} fmt --all
+
+# Run cargo test (extra args: just test greet -- --nocapture)
+test *args:
+    {{cargo}} test {{args}}
+
+# Compile release binary into dist/
+build: clean
+    {{cargo}} build --release
+    @mkdir -p dist && cp target/release/demo dist/demo
+    @ls -la dist
+
+# Dry-run publish + print the crates.io release procedure
+publish:
+    {{cargo}} publish --dry-run --allow-dirty || true
+    @printf '%s\n' 'crates.io release: bump Cargo.toml, then: git tag v0.1.0 && git push origin v0.1.0'
+    @printf '%s\n' 'CI publishes on the tag via Trusted Publishing (OIDC, no stored token)'
+
+# Remove dist/ + cargo clean (registry cache kept)
+clean:
+    rm -rf dist
+    {{cargo}} clean
+
+# Print shell config snippet (append to ~/.zshrc)
+shellrc:
+    @printf '%s\n' '# ===== Rust dev setup ====='
+    @printf '%s\n' 'export PATH="$HOME/.cargo/bin:$PATH"'
+    @printf '%s\n' 'alias ct="cargo test"'
+    @printf '%s\n' 'alias j="just"'
+    @s=${SHELL##*/}; [ "$s" = zsh ] || [ "$s" = bash ] || s=zsh; printf 'command -v just >/dev/null 2>&1 && eval "$(just --completions %s)"\n' "$s"

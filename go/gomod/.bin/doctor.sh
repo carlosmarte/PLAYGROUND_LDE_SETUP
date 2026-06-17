@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# doctor — verify the Go toolchain is installed and reachable.
+# Standalone: needs only bash + the tools it checks for. No other repo files required.
+set -euo pipefail
+
+log()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m[warn]\033[0m %s\n' "$*" >&2; }
+die()  { printf '\033[1;31m[error]\033[0m %s\n' "$*" >&2; exit 1; }
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; cd "$ROOT"
+GO="${GO:-go}"
+
+rc=0
+command -v "$GO" >/dev/null 2>&1 && log "go: $("$GO" version 2>&1)" || { warn "go not found — install: https://go.dev/dl/ (or 'brew install go')"; rc=1; }
+
+if command -v "$GO" >/dev/null 2>&1; then
+  bin="$("$GO" env GOBIN)"; [ -n "$bin" ] || bin="$("$GO" env GOPATH)/bin"
+  log "go install dir: $bin"
+  case ":$PATH:" in *":$bin:"*) : ;; *) warn "$bin is not on PATH (go install drops tools there)";; esac
+fi
+
+[ "$rc" -eq 0 ] && log "toolchain OK" || die "toolchain incomplete (see warnings above)"

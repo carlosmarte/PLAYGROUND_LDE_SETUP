@@ -1,0 +1,11 @@
+# Build artifacts
+/dist/
+
+# Go test/coverage outputs
+*.test
+*.out
+coverage.txt
+
+# Local env files
+.env
+.env.testdata

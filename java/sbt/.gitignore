@@ -1,0 +1,7 @@
+# sbt build output + caches
+target/
+project/target/
+project/project/
+.bsp/
+# IDE / misc
+*.log

@@ -1,0 +1,55 @@
+# Gradle CI — test matrix, and publish-on-tag to GitHub Packages (ephemeral GITHUB_TOKEN).
+# Copy to the repo root as .github/workflows/ci-gradle.yml to activate.
+name: ci-gradle
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+defaults:
+  run:
+    working-directory: java/gradle # adjust if you lift this folder to the repo root
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        java-version: ["17", "21"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java-version }}
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Lint
+        run: gradle --console=plain spotlessCheck
+      - name: Test
+        run: gradle --console=plain test
+
+  publish:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # publish to GitHub Packages with the ephemeral GITHUB_TOKEN
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Publish to GitHub Packages
+        run: gradle --console=plain publish
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # --- Maven Central fallback: add the signing plugin + a sonatype repository,
+      #     and supply ORG_GRADLE_PROJECT_* signing/credential secrets. ---

@@ -1,0 +1,55 @@
+# Rust CI (xtask runner) — lint + test matrix; publish-on-tag.
+# The runner is the in-repo `xtask` crate, so there is nothing extra to install: CI
+# drives the canonical verbs via `cargo xtask <verb>`, the same command developers run.
+# Copy to the repo root as .github/workflows/ci-rust-xtask.yml to activate.
+name: ci-rust-xtask
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+defaults:
+  run:
+    working-directory: rust/xtask   # adjust if you lift this folder to the repo root
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rust: ["1.74.0", "beta", "stable"]   # MSRV / beta / stable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ matrix.rust }}
+          components: rustfmt, clippy
+      - name: Lint
+        run: cargo xtask lint
+      - name: Test
+        run: cargo xtask test
+
+  publish:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write          # mint the OIDC token crates.io verifies
+    environment: crates-io     # optional: gate behind a protected environment
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Authenticate to crates.io (OIDC — no stored token)
+        id: auth
+        uses: rust-lang/crates-io-auth-action@v1
+      # Publish only the library crate; the xtask helper is publish = false.
+      - name: Publish
+        run: cargo publish --package demo
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+      # Token fallback (orgs without Trusted Publishing): store a scoped token as the
+      # CARGO_REGISTRY_TOKEN secret and use it directly instead of the OIDC step.

@@ -1,0 +1,53 @@
+# npm CI — lint + test matrix, and publish-on-tag via npm provenance (OIDC).
+# Copy to the repo root as .github/workflows/ci-npm.yml to activate.
+name: ci-npm
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+defaults:
+  run:
+    working-directory: node/npm # adjust if you lift this folder to the repo root
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["18", "20", "22"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Install
+        run: npm install
+      - name: Lint
+        run: npx prettier --check .
+      - name: Test
+        run: node --test
+
+  publish:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      id-token: write # OIDC -> npm provenance (no secret needed for the attestation)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+      - run: npm install
+      - name: Publish (with provenance)
+        run: npm publish --provenance --access public
+        env:
+          # Registry auth still needs a token; provenance itself is keyless via OIDC.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

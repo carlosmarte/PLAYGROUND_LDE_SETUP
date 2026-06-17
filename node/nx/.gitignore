@@ -1,0 +1,16 @@
+# Node build / pack artifacts
+dist/
+*.tgz
+# Dependencies
+node_modules/
+# Nx cache + daemon
+.nx/cache
+.nx/workspace-data
+# Tool caches
+.cache/
+.turbo/
+coverage/
+.nyc_output/
+# Logs
+*.log
+npm-debug.log*

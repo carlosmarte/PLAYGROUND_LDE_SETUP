@@ -1,0 +1,8 @@
+# Gradle build output + caches
+.gradle/
+build/
+# Gradle wrapper jar is bootstrapped by setup (gradle wrapper); don't commit the binary
+gradle/wrapper/gradle-wrapper.jar
+# IDE / misc
+*.class
+*.log

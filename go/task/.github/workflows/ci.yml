@@ -1,0 +1,59 @@
+# Go CI (go-task runner) — lint + test matrix via `task`; release-on-tag.
+# Drives the same verbs through go-task, exercising the Taskfile surface in CI.
+# Copy to the repo root as .github/workflows/ci-go-task.yml to activate.
+name: ci-go-task
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+defaults:
+  run:
+    working-directory: go/task   # adjust if you lift this folder to the repo root
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        go-version: ["1.21", "1.22", "1.23"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go-version }}
+          cache: false   # this example has no deps (no go.sum); enable for real projects
+      - name: Install go-task
+        uses: arduino/setup-task@v2
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Setup
+        run: task setup
+      - name: Lint
+        run: task lint
+      - name: Test
+        run: task test
+
+  release:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # keyless: GoReleaser uses the workflow's GITHUB_TOKEN/OIDC
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - uses: goreleaser/goreleaser-action@v6
+        if: false   # flip to true after adding a .goreleaser.yaml to this variant
+        with:
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

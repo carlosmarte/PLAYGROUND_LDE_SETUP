@@ -1,0 +1,21 @@
+{
+  "name": "demo-nx",
+  "version": "0.1.0",
+  "description": "Example package wired for the Nx local-dev + CI setup",
+  "type": "module",
+  "license": "MIT",
+  "exports": "./src/index.mjs",
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "nx test demo"
+  },
+  "devDependencies": {
+    "nx": "20.3.0",
+    "prettier": "3.4.2"
+  }
+}

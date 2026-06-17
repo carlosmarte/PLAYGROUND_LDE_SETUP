@@ -1,0 +1,96 @@
+# Rust (cargo-make runner) — standalone Makefile.toml.
+# Every task is inlined; this file never calls .bin/*. The two interfaces are
+# independent on purpose (see ../README.md "standalone contract").
+# Run `cargo make --list-all-steps`. Install: cargo install cargo-make
+[config]
+default_to_workspace = false
+skip_core_tasks = true
+
+[env]
+CARGO = { value = "cargo", condition = { env_not_set = ["CARGO"] } }
+
+[tasks.default]
+alias = "help"
+
+[tasks.help]
+description = "List tasks"
+command = "cargo"
+args = ["make", "--list-all-steps"]
+
+[tasks.doctor]
+description = "Verify the toolchain"
+script_runner = "@shell"
+script = '''
+command -v ${CARGO} >/dev/null || { echo "cargo not found: https://rustup.rs"; exit 1; }
+${CARGO} --version
+rustc --version
+'''
+
+[tasks.setup]
+description = "Fetch deps (+ ensure rustfmt/clippy); idempotent"
+script_runner = "@shell"
+script = '''
+${CARGO} fmt --version    >/dev/null 2>&1 || rustup component add rustfmt
+${CARGO} clippy --version >/dev/null 2>&1 || rustup component add clippy
+${CARGO} fetch
+'''
+
+[tasks.install]
+description = "Fetch deps honoring Cargo.lock (reproducible)"
+command = "${CARGO}"
+args = ["fetch", "--locked"]
+
+[tasks.lint]
+description = "rustfmt check + clippy (read-only)"
+script_runner = "@shell"
+script = '''
+${CARGO} fmt --all -- --check
+${CARGO} clippy --all-targets -- -D warnings
+'''
+
+[tasks.format]
+description = "cargo fmt (mutating)"
+command = "${CARGO}"
+args = ["fmt", "--all"]
+
+[tasks.test]
+description = "Run cargo test (extra args: cargo make test greet)"
+command = "${CARGO}"
+args = ["test", "${@}"]
+
+[tasks.build]
+description = "Compile release binary into dist/"
+dependencies = ["clean"]
+script_runner = "@shell"
+script = '''
+${CARGO} build --release
+mkdir -p dist && cp target/release/demo dist/demo
+ls -la dist
+'''
+
+[tasks.publish]
+description = "Dry-run publish + print the crates.io release procedure"
+script_runner = "@shell"
+script = '''
+${CARGO} publish --dry-run --allow-dirty || true
+printf '%s\n' 'crates.io release: bump Cargo.toml, then: git tag v0.1.0 && git push origin v0.1.0'
+printf '%s\n' 'CI publishes on the tag via Trusted Publishing (OIDC, no stored token)'
+'''
+
+[tasks.clean]
+description = "Remove dist/ + cargo clean (registry cache kept)"
+script_runner = "@shell"
+script = '''
+rm -rf dist
+${CARGO} clean
+'''
+
+[tasks.shellrc]
+description = "Print shell config snippet (append to ~/.zshrc)"
+script_runner = "@shell"
+script = '''
+printf '%s\n' '# ===== Rust dev setup ====='
+printf '%s\n' 'export PATH="$HOME/.cargo/bin:$PATH"'
+printf '%s\n' 'alias ct="cargo test"'
+printf '%s\n' 'alias cm="cargo make"'
+'''

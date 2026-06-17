@@ -1,0 +1,9 @@
+# Build artifacts
+/dist/
+/target/
+
+# Local env files
+.env
+.env.testdata
+
+# Cargo.lock is committed (this variant ships a binary) so `install` can use --locked.

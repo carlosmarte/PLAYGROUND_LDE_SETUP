@@ -1,0 +1,16 @@
+[package]
+name = "demo"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.74"
+description = "Tiny example crate wired for the Rust local-dev + CI setup."
+license = "MIT"
+repository = "https://example.com/demo"
+
+[lib]
+name = "demo"
+path = "src/lib.rs"
+
+[[bin]]
+name = "demo"
+path = "src/main.rs"

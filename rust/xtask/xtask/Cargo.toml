@@ -1,0 +1,12 @@
+[package]
+name = "xtask"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "xtask"
+path = "src/main.rs"
+
+# Intentionally dependency-free: the runner uses only the standard library, so the
+# example stays green out of the box with no third-party crates to fetch.

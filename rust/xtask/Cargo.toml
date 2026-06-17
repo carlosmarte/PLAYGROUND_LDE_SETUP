@@ -1,0 +1,20 @@
+[package]
+name = "demo"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.74"
+description = "Tiny example crate wired for the Rust local-dev + CI setup (xtask variant)."
+license = "MIT"
+repository = "https://example.com/demo"
+
+[lib]
+name = "demo"
+path = "src/lib.rs"
+
+[[bin]]
+name = "demo"
+path = "src/main.rs"
+
+# The runner itself is a workspace member, written in Rust (the xtask pattern).
+[workspace]
+members = ["xtask"]

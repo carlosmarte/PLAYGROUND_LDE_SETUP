@@ -1,0 +1,14 @@
+# Node build / pack artifacts
+dist/
+*.tgz
+# Dependencies
+node_modules/
+# Tool caches
+.cache/
+.turbo/
+coverage/
+.nyc_output/
+.eslintcache
+# Logs
+*.log
+npm-debug.log*

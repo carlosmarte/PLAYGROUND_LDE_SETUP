@@ -1,0 +1,18 @@
+# Node build / pack artifacts
+dist/
+*.tgz
+# Dependencies
+node_modules/
+# Yarn Berry internals (corepack provides the yarn binary, so .yarn/releases isn't vendored)
+.yarn/*
+!.yarn/patches
+.pnp.*
+# Tool caches
+.cache/
+.turbo/
+coverage/
+.nyc_output/
+.eslintcache
+# Logs
+*.log
+yarn-debug.log*

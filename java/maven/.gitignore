@@ -1,0 +1,8 @@
+# Maven build output
+target/
+# Maven wrapper jar is bootstrapped by setup (mvn -N wrapper:wrapper); don't commit the binary
+.mvn/wrapper/maven-wrapper.jar
+# IDE / misc
+*.class
+*.log
+.flattened-pom.xml

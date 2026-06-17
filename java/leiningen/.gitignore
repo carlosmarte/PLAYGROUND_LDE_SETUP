@@ -1,0 +1,8 @@
+# Leiningen build output
+target/
+# Lein/REPL scratch + generated pom
+.lein-repl-history
+.lein-deps-sum
+.nrepl-port
+pom.xml
+*.log

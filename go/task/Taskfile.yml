@@ -1,0 +1,77 @@
+# Go (go-task runner) — standalone Taskfile.
+# Every task is inlined; this file never calls .bin/*. The two interfaces are
+# independent on purpose (see ../README.md "standalone contract").
+# Run `task --list` to see targets.
+# Install go-task: go install github.com/go-task/task/v3/cmd/task@latest
+version: "3"
+
+vars:
+  GO: '{{.GO | default "go"}}'
+
+tasks:
+  default:
+    desc: List tasks
+    cmds: [task --list]
+    silent: true
+
+  doctor:
+    desc: Verify the toolchain
+    cmds:
+      - 'command -v {{.GO}} >/dev/null || { echo "go not found: https://go.dev/dl/"; exit 1; }'
+      - "{{.GO}} version"
+
+  setup:
+    desc: Download modules (idempotent)
+    cmds:
+      - "{{.GO}} mod download"
+
+  install:
+    desc: Download + verify deps
+    cmds:
+      - "{{.GO}} mod download"
+      - "{{.GO}} mod verify"
+
+  lint:
+    desc: gofmt check + go vet (read-only)
+    cmds:
+      - 'out=$(gofmt -l .); [ -z "$out" ] || { echo "gofmt: files need formatting (run: task format):"; echo "$out"; exit 1; }'
+      - "{{.GO}} vet ./..."
+
+  format:
+    desc: gofmt -w (mutating)
+    cmds:
+      - gofmt -w .
+
+  test:
+    desc: 'Run go test (extra args: task test -- -run Greet -v)'
+    cmds:
+      - "{{.GO}} test ./... {{.CLI_ARGS}}"
+
+  build:
+    desc: Compile example binary into dist/
+    deps: [clean]
+    cmds:
+      - "{{.GO}} build -o dist/demo ./cmd/demo"
+      - ls -la dist
+
+  publish:
+    desc: Print the Go module release procedure (tag -> proxy)
+    cmds:
+      - 'echo "Go release: git tag v0.1.0 && git push origin v0.1.0  (proxy.golang.org indexes the tag)"'
+      - 'echo "Consumers:  go get example.com/demo@v0.1.0"'
+
+  clean:
+    desc: Remove dist/ + clear test cache (module cache kept)
+    cmds:
+      - rm -rf dist
+      - "{{.GO}} clean -testcache"
+
+  shellrc:
+    desc: Print shell config snippet (append to ~/.zshrc)
+    silent: true
+    cmds:
+      - printf '%s\n' '# ===== Go dev setup ====='
+      - printf '%s\n' 'export PATH="$(go env GOPATH)/bin:$PATH"'
+      - printf '%s\n' 'alias gt="go test ./..."'
+      - printf '%s\n' 'alias t="task"'
+      - 's=${SHELL##*/}; [ "$s" = zsh ] || [ "$s" = bash ] || s=zsh; printf "command -v task >/dev/null 2>&1 && eval \"\$(task --completion %s)\"\n" "$s"'

@@ -1,0 +1,57 @@
+# Rust CI (cargo-make runner) — lint + test matrix; publish-on-tag.
+# Same shape as the cargo variant; CI installs cargo-make and drives the canonical
+# verbs through it, so local and CI exercise the same surface.
+# Copy to the repo root as .github/workflows/ci-rust-cargomake.yml to activate.
+name: ci-rust-cargomake
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+defaults:
+  run:
+    working-directory: rust/cargomake   # adjust if you lift this folder to the repo root
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rust: ["1.74.0", "beta", "stable"]   # MSRV / beta / stable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ matrix.rust }}
+          components: rustfmt, clippy
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-make
+      - name: Lint
+        run: cargo make lint
+      - name: Test
+        run: cargo make test
+
+  publish:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write          # mint the OIDC token crates.io verifies
+    environment: crates-io     # optional: gate behind a protected environment
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Authenticate to crates.io (OIDC — no stored token)
+        id: auth
+        uses: rust-lang/crates-io-auth-action@v1
+      - name: Publish
+        run: cargo publish
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+      # Token fallback (orgs without Trusted Publishing): store a scoped token as the
+      # CARGO_REGISTRY_TOKEN secret and use it directly instead of the OIDC step.
