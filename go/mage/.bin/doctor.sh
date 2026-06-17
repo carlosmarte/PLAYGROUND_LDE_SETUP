@@ -21,4 +21,12 @@ if command -v "$GO" >/dev/null 2>&1; then
   case ":$PATH:" in *":$bin:"*) : ;; *) warn "$bin is not on PATH (go install / mage land there)";; esac
 fi
 
+# --- optional toolchain pin (mise / asdf) — informational, never fatal ------
+if [ -f .tool-versions ]; then
+  pin="$(grep -vE '^[[:space:]]*(#|$)' .tool-versions | tr '\n' ' ')"
+  if   command -v mise >/dev/null 2>&1; then log "tool-versions pin (mise active): $pin"
+  elif command -v asdf >/dev/null 2>&1; then log "tool-versions pin (asdf active): $pin"
+  else warn ".tool-versions present but no mise/asdf on PATH — using PATH \"$GO\" (pin is optional; a go.mod 'toolchain' directive, if set, still applies)"; fi
+fi
+
 [ "$rc" -eq 0 ] && log "toolchain OK" || die "toolchain incomplete (see warnings above)"

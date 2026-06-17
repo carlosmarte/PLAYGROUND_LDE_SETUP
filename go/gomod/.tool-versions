@@ -1,0 +1,5 @@
+# Optional local-dev toolchain pin — read by mise (mise.dev) and asdf (asdf-vm.com).
+# NOT required: every verb is green with a PATH `go` of the go.mod minimum (1.21+).
+# This only pins the *local* dev version; go.mod stays the minimum and CI tests the matrix.
+# Go-native alternative (no extra tool): add `toolchain go1.23.4` to go.mod + GOTOOLCHAIN=auto.
+golang 1.23.4

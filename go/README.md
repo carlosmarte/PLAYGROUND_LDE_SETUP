@@ -94,6 +94,45 @@ to your `~/.zshrc` / `~/.bashrc`:
 cd gomod && ./.bin/shellrc.sh >> ~/.zshrc
 ```
 
+## Toolchain version management (mise / asdf / Go-native)
+
+Picking *which* Go (and tool) version is on `PATH` is an **orthogonal** concern — it
+cuts across all four variants rather than being a fifth variant. So it is **not** modeled
+as a sibling directory; it is an optional, additive layer that any variant can opt into
+without breaking the standalone contract (every verb is still green with only a `PATH`
+`go` at the `go.mod` minimum). Use cases, in recommended order:
+
+1. **Go-native `toolchain` directive — preferred, zero extra tools.** Go 1.21+ self-manages
+   its compiler version. Pin it in `go.mod` and let the toolchain fetch the exact version:
+
+   ```bash
+   go get go@1.23.4        # writes `toolchain go1.23.4` into go.mod
+   export GOTOOLCHAIN=auto # default: download the pinned toolchain on demand
+   ```
+
+   This needs no third-party manager and matches the `gomod` "green with only Go" ethos.
+   It pins the **compiler** only — not `golangci-lint` / `task` / `mage` (those stay on
+   `setup`/`go install`).
+
+2. **`mise` — recommended when you want one manager across this repo's five languages.**
+   Each variant ships an optional [`.tool-versions`](https://mise.jdx.dev/configuration.html)
+   pinning the local dev versions (compiler + the variant's tool, where a plugin exists).
+   `mise` reads it (and supersedes the Go-only, largely-unmaintained **`gvm`**, which we
+   do **not** recommend):
+
+   ```bash
+   cd golangci && mise install   # installs golang 1.23.4 + golangci-lint 2.12.2 from .tool-versions
+   ```
+
+3. **`asdf` — supported for free.** The same `.tool-versions` file is asdf's native format,
+   so `asdf install` works identically. Standardizing on the one file covers both tools.
+
+`doctor` reports the active pin if `mise`/`asdf` is present and otherwise warns
+**non-fatally** that it's falling back to the `PATH` `go` — the pin never becomes a hard
+dependency. The `.tool-versions` files pin the verified `1.23.4`; bump them (or the
+`toolchain` directive) as you move the local baseline. CI still tests the full version
+matrix below regardless of any local pin.
+
 ## CI
 
 Each variant ships `.github/workflows/ci.yml`. Because GitHub Actions only discovers

@@ -1,0 +1,7 @@
+# Optional local-dev toolchain pin — read by mise (mise.dev) and asdf (asdf-vm.com).
+# NOT required: `go` verbs are green with a PATH `go` of the go.mod minimum (1.21+);
+# `setup` installs go-task if a pinned/PATH copy is absent.
+# This only pins the *local* dev versions; go.mod stays the minimum and CI tests the matrix.
+# Go-native alternative for the compiler: `toolchain go1.23.4` in go.mod + GOTOOLCHAIN=auto.
+golang 1.23.4
+task 3.51.1
