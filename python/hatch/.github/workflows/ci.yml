@@ -1,0 +1,60 @@
+# Hatch CI — lint + matrix test, and publish-on-tag via PyPI Trusted Publishing (OIDC).
+# Copy to the repo root as .github/workflows/ci-hatch.yml to activate.
+name: ci-hatch
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+defaults:
+  run:
+    working-directory: python/hatch   # adjust if you lift this folder to the repo root
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install Hatch
+        uses: pypa/hatch@install
+      - name: Lint
+        run: hatch fmt --check
+      - name: Test
+        # -py pins the hatch-test env to the interpreter this job set up, so the
+        # GitHub matrix drives the run instead of Hatch's own matrix.
+        run: hatch test -py ${{ matrix.python-version }}
+
+  publish:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write   # OIDC for Trusted Publishing (no API token needed)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: pypa/hatch@install
+      - name: Build
+        run: hatch build
+      - name: Publish to PyPI (Trusted Publishing)
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: python/hatch/dist
+      # --- Native hatch alternative (token-based, no OIDC): ---
+      # - run: hatch publish
+      #   env:
+      #     HATCH_INDEX_USER: __token__
+      #     HATCH_INDEX_AUTH: ${{ secrets.PYPI_API_TOKEN }}

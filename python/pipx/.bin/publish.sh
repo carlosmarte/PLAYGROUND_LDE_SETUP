@@ -22,4 +22,4 @@ rm -rf dist && "$PIPX" run build
 log "twine check"
 "$PIPX" run twine check dist/*
 log "twine upload"
-"$PIPX" run twine upload "${REPO_ARGS[@]}" dist/*
+"$PIPX" run twine upload ${REPO_ARGS[@]+"${REPO_ARGS[@]}"} dist/*

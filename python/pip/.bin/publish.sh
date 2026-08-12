@@ -23,4 +23,4 @@ rm -rf dist && "$PY" -m build
 log "twine check"
 "$PY" -m twine check dist/*
 log "twine upload"
-"$PY" -m twine upload "${REPO_ARGS[@]}" dist/*
+"$PY" -m twine upload ${REPO_ARGS[@]+"${REPO_ARGS[@]}"} dist/*

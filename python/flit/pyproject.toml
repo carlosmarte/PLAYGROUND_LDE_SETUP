@@ -1,0 +1,37 @@
+[build-system]
+requires = ["flit_core>=3.9,<5"]
+build-backend = "flit_core.buildapi"
+
+[project]
+name = "demo-flit"
+# Flit's signature move: version and description are *not* repeated here — they are
+# read from the module itself (__version__ and the module docstring's first line).
+dynamic = ["version", "description"]
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "Your Name", email = "you@example.com" }]
+dependencies = []
+
+[project.optional-dependencies]
+# `flit install --deps develop` installs the dev/doc/test extras automatically.
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[project.urls]
+Home = "https://example.com/demo-flit"
+
+[tool.flit.module]
+name = "demo_flit"          # found at src/demo_flit (src layout is supported)
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

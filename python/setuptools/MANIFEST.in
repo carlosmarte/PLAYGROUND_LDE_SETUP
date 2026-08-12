@@ -1,0 +1,4 @@
+# The C sources are only referenced by setup.py when DEMO_BUILD_EXT is set, so name them
+# explicitly to keep them in the sdist either way (a consumer may want to compile).
+recursive-include src *.c *.h
+include MANIFEST.in

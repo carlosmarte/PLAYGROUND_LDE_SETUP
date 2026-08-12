@@ -1,0 +1,24 @@
+# Template for ~/.pypirc — copy it there, never commit a filled-in copy.
+#   cp .pypirc.example ~/.pypirc && chmod 600 ~/.pypirc
+#
+# Passwords below are masked (*****). Replace them with a PyPI API token
+# (https://pypi.org/manage/account/token/), or delete the password lines entirely and
+# let `keyring` answer instead:
+#   keyring set https://upload.pypi.org/legacy/ __token__
+#
+# Better still in CI: use Trusted Publishing (OIDC) and upload no credentials at all.
+
+[distutils]
+index-servers =
+    pypi
+    testpypi
+
+[pypi]
+repository = https://upload.pypi.org/legacy/
+username = __token__
+password = *****
+
+[testpypi]
+repository = https://test.pypi.org/legacy/
+username = __token__
+password = *****

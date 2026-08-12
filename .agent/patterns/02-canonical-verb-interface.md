@@ -66,7 +66,34 @@ The same verbs, mapped to real commands. Fill one column per toolchain you suppo
 > verb present but make it print a clear "not applicable for this toolchain — see X" message
 > rather than omitting it. A predictable surface beats a minimal one.
 
+### Single-purpose toolchains map too
+
+A toolchain that only covers part of the lifecycle still implements the whole vocabulary —
+it just borrows a neighbour for the verbs outside its remit. That borrowing is the honest
+signal: it tells the reader exactly where the tool's responsibility ends.
+
+| Verb | hatch | setuptools | flit | twine | python-semantic-release |
+|------|-------|------------|------|-------|-------------------------|
+| `doctor` | `hatch --version` | `python -c 'import setuptools'` + `cc` | `flit --version` | `twine --version` + creds | `semantic-release --version` + git repo |
+| `setup` | install hatch → `hatch env create` | `venv` → `pip install -e .[dev]` | install flit → `flit install --symlink` | `venv` → `pip install -e .[dev]` | `venv` → `pip install -e .[dev]` |
+| `install` | `hatch env create` | `pip install -e .[dev]` | `flit install --symlink --deps develop` | `pip install -e .[dev]` | `pip install -e .[dev]` |
+| `lint` | `hatch fmt --check` | `ruff check` + fmt-check | `ruff check` + fmt-check | `ruff check` + fmt-check | `ruff check` + fmt-check |
+| `test` | `hatch test` | `pytest` | `pytest` | `pytest` | `pytest` |
+| `build` | `hatch build` | `python -m build` | `flit build` | `python -m build` *(borrowed)* | `python -m build` |
+| `publish` | `hatch publish` | `twine upload` *(borrowed)* | `flit publish` | `twine upload` | `twine upload` *(borrowed)* |
+| `shellrc` | `_HATCH_COMPLETE=$sh_source hatch` | `pip completion --$sh` | — *(ships none)* | `pip completion --$sh` | `_SEMANTIC_RELEASE_COMPLETE=$sh_source semantic-release` |
+
+Where a toolchain has a capability the others lack, add a verb for it rather than bending an
+existing one — `matrix`/`version` (hatch), `ext` (setuptools), `check` (twine),
+`version`/`dry-run`/`release`/`changelog`/`vcs-publish` (semantic-release), `lock` (pip-tools).
+Note that `publish` keeps its contract everywhere — *upload to a package index* — which is
+why semantic-release's own `publish` command (it uploads to **GitHub releases**) is exposed
+as `vcs-publish` instead of being allowed to redefine the shared verb.
+
 ## Reference
 
 - `../../pip/Makefile` shows the optional `lock` verb (pip-tools `pip-compile`).
-- All four variants expose the identical core verb set despite very different tooling.
+- `../../setuptools/.bin/ext.sh` shows a verb that exists for exactly one toolchain.
+- `../../semantic-release/Makefile` shows a toolchain whose extra verbs (`version`,
+  `dry-run`, `release`) carry most of its value, while the core verbs stay unchanged.
+- All nine variants expose the identical core verb set despite very different tooling.

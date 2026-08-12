@@ -1,0 +1,85 @@
+# python-semantic-release CI — test on PR, then release from main automatically.
+# Copy to the repo root as .github/workflows/ci-semantic-release.yml to activate.
+#
+# The difference from every other variant: there is no version tag to push by hand. Merge
+# a `feat:` commit to main and the workflow computes 0.1.0 -> 0.2.0, writes it to
+# pyproject.toml and __init__.py, updates CHANGELOG.md, commits, tags, builds, creates the
+# GitHub release, and uploads to PyPI.
+name: ci-semantic-release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: python/semantic-release
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Lint
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Test
+        run: pytest
+
+  release:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: pypi
+    concurrency:
+      group: release-${{ github.ref }}
+      cancel-in-progress: false   # never abandon a half-finished release
+    permissions:
+      contents: write   # commit the version bump, push the tag, create the release
+      id-token: write   # OIDC for PyPI Trusted Publishing
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the whole history — that history *is* the version number
+          ref: ${{ github.sha }}
+
+      - name: Compute version, update files, commit, tag, build
+        id: release
+        uses: python-semantic-release/python-semantic-release@v10.6.1
+        with:
+          directory: python/semantic-release
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          git_committer_name: github-actions
+          git_committer_email: actions@users.noreply.github.com
+          root_options: "-vv"
+
+      - name: Publish to PyPI (Trusted Publishing)
+        if: steps.release.outputs.released == 'true'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: python/semantic-release/dist
+
+      - name: Attach artifacts to the GitHub release
+        if: steps.release.outputs.released == 'true'
+        uses: python-semantic-release/publish-action@v10.6.1
+        with:
+          directory: python/semantic-release
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          tag: ${{ steps.release.outputs.tag }}
+
+      # steps.release.outputs: released (true/false), version (1.2.3), tag (v1.2.3),
+      # is_prerelease. Gate any downstream job — docs, containers, announcements — on them.

@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "demo-hatch"
+dynamic = ["version"]                 # version is read from the package (see [tool.hatch.version])
+description = "Example package wired for the Hatch local-dev + CI setup"
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "Your Name", email = "you@example.com" }]
+dependencies = []
+
+# ---- Hatch: version source -------------------------------------------------
+# `hatch version` reads/writes this location; `hatch version minor` bumps it.
+[tool.hatch.version]
+path = "src/demo_hatch/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/demo_hatch"]
+
+# ---- Hatch: environments ---------------------------------------------------
+# `hatch test` runs in the built-in `hatch-test` env (pytest is provided for you).
+# The matrix below is what `hatch test --all` iterates over.
+[tool.hatch.envs.hatch-test]
+extra-dependencies = []
+
+[[tool.hatch.envs.hatch-test.matrix]]
+python = ["3.9", "3.10", "3.11", "3.12", "3.13"]
+
+# `hatch fmt` runs in the built-in `hatch-static-analysis` env. config-path = "none"
+# tells it to drop Hatch's bundled ruff defaults and use this file's [tool.ruff].
+[tool.hatch.envs.hatch-static-analysis]
+config-path = "none"
+
+# The default env backs `hatch run <script>` / `hatch shell`.
+[tool.hatch.envs.default]
+dependencies = ["pytest>=8.0", "ruff>=0.6"]
+
+[tool.hatch.envs.default.scripts]
+check = ["ruff check .", "ruff format --check .", "pytest {args:tests}"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

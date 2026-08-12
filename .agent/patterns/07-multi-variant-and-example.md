@@ -88,7 +88,7 @@ caches) so the committed scaffold is clean — these are reproducible from `setu
 
 | Language | Plausible variants |
 |----------|--------------------|
-| Python | poetry, uv, pip(+pip-tools), pipx *(this repo)* |
+| Python | uv, poetry, hatch, setuptools, flit, twine, python-semantic-release, pip(+pip-tools), pipx *(this repo)* |
 | Node | npm, pnpm, yarn, bun |
 | Rust | cargo (+ optional cargo-make / xtask) |
 | Ruby | bundler (+ rake) |
@@ -100,5 +100,11 @@ Pick the variants your audience actually uses; each is cheap because they share 
 ## Reference
 
 - `../../README.md` — the variant comparison table + standalone contract.
-- `../../poetry`, `../../uv`, `../../pip`, `../../pipx` — four parallel variants, identical
+- `../../uv`, `../../poetry`, `../../hatch`, `../../setuptools`, `../../flit`, `../../twine`,
+  `../../semantic-release`, `../../pip`, `../../pipx` — nine parallel variants, identical
   skeleton, idiomatic internals, each with a `demo_*` example package and passing tests.
+- `../../setuptools` is the sharpest case of "idiomatic, not lowest-common-denominator": its
+  example ships an **optional** C extension (`DEMO_BUILD_EXT=1`) so the differentiating
+  capability is demonstrated and tested, while a clean checkout still needs no compiler and
+  every verb stays green. The test that covers it skips rather than fails when the extension
+  is absent.

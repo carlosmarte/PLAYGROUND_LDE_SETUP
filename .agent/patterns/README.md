@@ -1,7 +1,8 @@
 # Local-dev + CI scaffolding patterns
 
-A language- and package-manager-agnostic pattern library distilled from the four Python
-toolchain setups in this repo (`../../poetry`, `../../uv`, `../../pip`, `../../pipx`). The
+A language- and package-manager-agnostic pattern library distilled from the nine Python
+toolchain setups in this repo (`../../uv`, `../../poetry`, `../../hatch`, `../../setuptools`,
+`../../flit`, `../../twine`, `../../semantic-release`, `../../pip`, `../../pipx`). The
 patterns are written so they transfer to **any** ecosystem — Node (npm/pnpm/yarn/bun),
 Rust (cargo), Go (go modules), Ruby (bundler), .NET, etc.
 
